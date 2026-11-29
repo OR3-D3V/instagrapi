@@ -157,8 +157,9 @@ class StoryBuilder:
             )
             text_clip_left = (self.width - 600) / 2
             text_clip_top = clip_top + clip.size[1] + 50
-            offset = (text_clip_top + text_clip.size[1]) - self.height
-            if offset > 0:
+
+            if self._text_clip_exceeds_canvas(text_clip_top, text_clip.size[1]):
+                offset = (text_clip_top + text_clip.size[1]) - self.height
                 text_clip_top -= offset + 90
             text_clip = (
                 text_clip.resized(width=600)
@@ -214,19 +215,36 @@ class StoryBuilder:
             if duration > int(clip.duration) or not duration:
                 duration = int(clip.duration)
         destination = _make_tmp_path(".mp4")
-        cvc = CompositeVideoClip(clips, size=(self.width, self.height)).with_fps(24).with_duration(duration)
-        cvc.write_videofile(destination, codec="libx264", audio=True, audio_codec="aac")
+        composite_clip = CompositeVideoClip(clips, size=(self.width, self.height)).with_fps(24).with_duration(duration)
+        composite_clip.write_videofile(destination, codec="libx264", audio=True, audio_codec="aac")
         paths = []
+        paths = self._split_video_into_segments(composite_clip, duration)
+        
+        return StoryBuild(mentions=mentions, path=destination, paths=paths, stickers=stickers)
+
+    def _split_video_into_segments(self, clip, duration: int) -> list:
+        paths = []
+
         if duration > 15:
             for i in range(duration // 15 + (1 if duration % 15 else 0)):
                 path = _make_tmp_path(".mp4")
                 start = i * 15
                 rest = duration - start
                 end = start + (rest if rest < 15 else 15)
-                sub = cvc.subclipped(start, end)
-                sub.write_videofile(path, codec="libx264", audio=True, audio_codec="aac")
+
+                sub = clip.subclipped(start, end)
+                sub.write_videofile(
+                    path,
+                    codec="libx264",
+                    audio=True,
+                    audio_codec="aac",
+                )
                 paths.append(path)
-        return StoryBuild(mentions=mentions, path=destination, paths=paths, stickers=stickers)
+
+        return paths
+
+    def _text_clip_exceeds_canvas(self, text_clip_top: float, text_clip_height: float) -> bool:
+        return text_clip_top + text_clip_height > self.height
 
     def video(
         self,

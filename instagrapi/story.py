@@ -214,23 +214,23 @@ class StoryBuilder:
             if duration > int(clip.duration) or not duration:
                 duration = int(clip.duration)
         destination = _make_tmp_path(".mp4")
-        cvc = CompositeVideoClip(clips, size=(self.width, self.height)).with_fps(24).with_duration(duration)
-        cvc.write_videofile(destination, codec="libx264", audio=True, audio_codec="aac")
+        composite_clip = CompositeVideoClip(clips, size=(self.width, self.height)).with_fps(24).with_duration(duration)
+        composite_clip.write_videofile(destination, codec="libx264", audio=True, audio_codec="aac")
         paths = []
-        paths = self._split_video_into_segments(cvc, duration)
+        paths = self._split_video_into_segments(composite_clip, duration)
         
         return StoryBuild(mentions=mentions, path=destination, paths=paths, stickers=stickers)
 
     def _split_video_into_segments(self, clip, duration: int) -> list:
         paths = []
-    
+
         if duration > 15:
             for i in range(duration // 15 + (1 if duration % 15 else 0)):
                 path = _make_tmp_path(".mp4")
                 start = i * 15
                 rest = duration - start
                 end = start + (rest if rest < 15 else 15)
-    
+
                 sub = clip.subclipped(start, end)
                 sub.write_videofile(
                     path,
@@ -239,7 +239,7 @@ class StoryBuilder:
                     audio_codec="aac",
                 )
                 paths.append(path)
-    
+
         return paths
 
     def video(

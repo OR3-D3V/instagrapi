@@ -217,16 +217,30 @@ class StoryBuilder:
         cvc = CompositeVideoClip(clips, size=(self.width, self.height)).with_fps(24).with_duration(duration)
         cvc.write_videofile(destination, codec="libx264", audio=True, audio_codec="aac")
         paths = []
+        paths = self._split_video_into_segments(cvc, duration)
+        
+        return StoryBuild(mentions=mentions, path=destination, paths=paths, stickers=stickers)
+
+    def _split_video_into_segments(self, clip, duration: int) -> list:
+        paths = []
+    
         if duration > 15:
             for i in range(duration // 15 + (1 if duration % 15 else 0)):
                 path = _make_tmp_path(".mp4")
                 start = i * 15
                 rest = duration - start
                 end = start + (rest if rest < 15 else 15)
-                sub = cvc.subclipped(start, end)
-                sub.write_videofile(path, codec="libx264", audio=True, audio_codec="aac")
+    
+                sub = clip.subclipped(start, end)
+                sub.write_videofile(
+                    path,
+                    codec="libx264",
+                    audio=True,
+                    audio_codec="aac",
+                )
                 paths.append(path)
-        return StoryBuild(mentions=mentions, path=destination, paths=paths, stickers=stickers)
+    
+        return paths
 
     def video(
         self,

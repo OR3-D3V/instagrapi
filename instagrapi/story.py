@@ -157,8 +157,9 @@ class StoryBuilder:
             )
             text_clip_left = (self.width - 600) / 2
             text_clip_top = clip_top + clip.size[1] + 50
-            offset = (text_clip_top + text_clip.size[1]) - self.height
-            if offset > 0:
+
+            if self._text_clip_exceeds_canvas(text_clip_top, text_clip.size[1]):
+                offset = (text_clip_top + text_clip.size[1]) - self.height
                 text_clip_top -= offset + 90
             text_clip = (
                 text_clip.resized(width=600)
@@ -241,6 +242,9 @@ class StoryBuilder:
                 paths.append(path)
 
         return paths
+
+    def _text_clip_exceeds_canvas(self, text_clip_top: float, text_clip_height: float) -> bool:
+        return text_clip_top + text_clip_height > self.height
 
     def video(
         self,
